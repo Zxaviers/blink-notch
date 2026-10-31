@@ -3,7 +3,7 @@
 //! see i18n.rs. Generated once; after cutover this file is edited by hand.
 
 pub static EN: &[(&str, &str)] = &[
-    ("app.name", "Deadline Notch"),
+    ("app.name", "Blink"),
     ("unit.d", "d"),
     ("unit.h", "h"),
     ("unit.m", "m"),
@@ -44,7 +44,7 @@ pub static EN: &[(&str, &str)] = &[
     ("tray.refresh", "Refresh now"),
     ("tray.settings", "Settings"),
     ("tray.quit", "Quit"),
-    ("settings.title", "Deadline Notch settings"),
+    ("settings.title", "Blink settings"),
     ("nav.feeds", "Calendar feeds"),
     ("nav.notifications", "Notifications"),
     ("nav.display", "Display"),
@@ -160,7 +160,7 @@ pub static EN: &[(&str, &str)] = &[
     ("general.import.apply", "Apply"),
     ("general.import.done", "Settings imported."),
     ("general.import.invalid", "That is not valid exported settings."),
-    ("onboarding.title", "Welcome to Deadline Notch"),
+    ("onboarding.title", "Welcome to Blink"),
     ("onboarding.step1", "Where do your deadlines live?"),
     ("onboarding.step2", "Paste your calendar link"),
     ("onboarding.step3", "You are set"),
@@ -173,7 +173,7 @@ pub static EN: &[(&str, &str)] = &[
 ];
 
 pub static ID: &[(&str, &str)] = &[
-    ("app.name", "Deadline Notch"),
+    ("app.name", "Blink"),
     ("unit.d", "h"),
     ("unit.h", "j"),
     ("unit.m", "mnt"),
@@ -214,7 +214,7 @@ pub static ID: &[(&str, &str)] = &[
     ("tray.refresh", "Segarkan sekarang"),
     ("tray.settings", "Pengaturan"),
     ("tray.quit", "Keluar"),
-    ("settings.title", "Pengaturan Deadline Notch"),
+    ("settings.title", "Pengaturan Blink"),
     ("nav.feeds", "Feed kalender"),
     ("nav.notifications", "Notifikasi"),
     ("nav.display", "Tampilan"),
@@ -330,7 +330,7 @@ pub static ID: &[(&str, &str)] = &[
     ("general.import.apply", "Terapkan"),
     ("general.import.done", "Pengaturan diimpor."),
     ("general.import.invalid", "Itu bukan pengaturan hasil ekspor yang valid."),
-    ("onboarding.title", "Selamat datang di Deadline Notch"),
+    ("onboarding.title", "Selamat datang di Blink"),
     ("onboarding.step1", "Di mana tenggatmu disimpan?"),
     ("onboarding.step2", "Tempel tautan kalendermu"),
     ("onboarding.step3", "Siap"),

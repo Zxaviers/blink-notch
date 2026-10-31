@@ -155,6 +155,10 @@ try {
   const wizardUp = await until(() => page.eval("document.getElementById('wizard').hidden === false && document.querySelectorAll('.choice').length === 3"))
   check('the settings program opens and shows the wizard', wizardUp)
   check('it is a separate process', countProcs('blink-settings') === 1)
+  const heading = await page.eval("document.querySelector('#wizard .wizard-inner > p')?.textContent ?? ''")
+  check('the wizard heading says Blink', /Blink/.test(heading) && !/Deadline Notch/.test(heading), String(heading))
+  const windowTitle = await page.eval('document.title')
+  check('the settings window title says Blink', /Blink/.test(windowTitle) && !/Deadline Notch/.test(windowTitle), String(windowTitle))
 
   await page.eval("document.querySelectorAll('.choice')[2].click()") // ICS link
   await page.eval("document.querySelector('.wizard-actions .btn.primary').click()")

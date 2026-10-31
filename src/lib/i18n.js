@@ -11,7 +11,7 @@ export const LANGUAGES = ['en', 'id']
 const plural = (n, one, many) => (n === 1 ? one : many)
 
 const en = {
-  'app.name': 'Deadline Notch',
+  'app.name': 'Blink',
 
   'unit.d': 'd',
   'unit.h': 'h',
@@ -58,7 +58,7 @@ const en = {
   'tray.settings': 'Settings',
   'tray.quit': 'Quit',
 
-  'settings.title': 'Deadline Notch settings',
+  'settings.title': 'Blink settings',
   'nav.feeds': 'Calendar feeds',
   'nav.notifications': 'Notifications',
   'nav.display': 'Display',
@@ -315,7 +315,7 @@ const en = {
   'general.import.done': 'Settings imported.',
   'general.import.invalid': 'That is not valid exported settings.',
 
-  'onboarding.title': 'Welcome to Deadline Notch',
+  'onboarding.title': 'Welcome to Blink',
   'onboarding.step1': 'Where do your deadlines live?',
   'onboarding.step2': 'Paste your calendar link',
   'onboarding.step3': 'You are set',
@@ -328,7 +328,7 @@ const en = {
 }
 
 const id = {
-  'app.name': 'Deadline Notch',
+  'app.name': 'Blink',
 
   'unit.d': 'h',
   'unit.h': 'j',
@@ -375,7 +375,7 @@ const id = {
   'tray.settings': 'Pengaturan',
   'tray.quit': 'Keluar',
 
-  'settings.title': 'Pengaturan Deadline Notch',
+  'settings.title': 'Pengaturan Blink',
   'nav.feeds': 'Feed kalender',
   'nav.notifications': 'Notifikasi',
   'nav.display': 'Tampilan',
@@ -632,7 +632,7 @@ const id = {
   'general.import.done': 'Pengaturan diimpor.',
   'general.import.invalid': 'Itu bukan pengaturan hasil ekspor yang valid.',
 
-  'onboarding.title': 'Selamat datang di Deadline Notch',
+  'onboarding.title': 'Selamat datang di Blink',
   'onboarding.step1': 'Di mana tenggatmu disimpan?',
   'onboarding.step2': 'Tempel tautan kalendermu',
   'onboarding.step3': 'Siap',
