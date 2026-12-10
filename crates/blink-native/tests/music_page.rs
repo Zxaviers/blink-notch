@@ -150,7 +150,7 @@ fn lyrics_are_only_asked_for_when_turned_on_and_follow_the_song() {
     assert_eq!(r.lyrics.asked.load(Ordering::SeqCst), 0, "nothing leaves the computer until lyrics are turned on");
     click(&mut r.app, "Lyrics");
     wait_for_lyrics(&mut r.app);
-    assert_eq!(r.lyrics.asked.load(Ordering::SeqCst), 1);
+    assert_eq!(lyrics_asked(&r), 1);
     // 1:00 is after every line: the last one is current.
     assert_eq!(r.app.state_json()["module"]["scrollTo"], 3);
     // Jump back to 0:25: the second line.
@@ -260,6 +260,17 @@ fn resting_rig() -> Rig {
     Rig { app, media, lyrics }
 }
 
+/// The lyrics are asked for on a worker thread: on a slow machine it has not run the instant the notch opens.
+fn lyrics_asked(r: &Rig) -> usize {
+    for _ in 0..300 {
+        if r.lyrics.asked.load(Ordering::SeqCst) > 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    r.lyrics.asked.load(Ordering::SeqCst)
+}
+
 fn mode(r: &mut Rig) -> String {
     r.app.state_json()["mode"].as_str().unwrap_or("").to_string()
 }
@@ -275,7 +286,7 @@ fn on_the_empty_desktop_a_playing_song_opens_the_notch_with_its_lyrics_until_a_w
     assert_eq!(mode(&mut r), "open", "no hover needed");
     assert_eq!(r.app.active_module(), "music");
     assert_eq!(r.app.state_json()["module"]["showLyrics"], true, "with the lyrics");
-    assert_eq!(r.lyrics.asked.load(Ordering::SeqCst), 1);
+    assert_eq!(lyrics_asked(&r), 1);
     // It stays open as long as nothing is in front, however long.
     advance(&mut r.app, 120_000);
     assert_eq!(mode(&mut r), "open");
