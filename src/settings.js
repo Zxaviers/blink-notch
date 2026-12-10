@@ -42,6 +42,7 @@ let section = 'feeds'
 let host = { modules: [] }
 let wizardStep = 1
 let wizardKind = null
+let wizardDrawnStep = 0
 
 const errorText = (code) => t(`error.${typeof code === 'string' ? code : 'NETWORK'}`)
 
@@ -145,12 +146,15 @@ function status () {
 
 // ------------------------------------------------------------ add-feed form
 
+/** The steps for a kind of Feed; Google Calendar also says where Google Classroom deadlines come from. */
+const kindHelp = (kind) => (kind === 'google' ? `${t('feeds.help.google')} ${t('feeds.help.classroom')}` : t(`feeds.help.${kind}`))
+
 /** Test-then-save form, shared by the feeds section and the wizard. */
 function addFeedForm ({ kind: initialKind, onSaved }) {
   let kind = initialKind
   let testedUrl = ''
   const out = status()
-  const help = h('p', {}, t(`feeds.help.${kind}`))
+  const help = h('p', {}, kindHelp(kind))
   const nameInput = h('input', { type: 'text', class: 'wide', maxlength: 60, autocomplete: 'off' })
   const urlInput = h('input', {
     type: 'text', class: 'wide', autocomplete: 'off', spellcheck: 'false',
@@ -166,7 +170,7 @@ function addFeedForm ({ kind: initialKind, onSaved }) {
   const kindSelect = select(
     FEED_KINDS.map((k) => [k, t(`feeds.kind.${k}`)]),
     kind,
-    (value) => { kind = value; help.textContent = t(`feeds.help.${kind}`); testedUrl = ''; saveBtn.disabled = true; exportBtn.hidden = kind !== 'moodle' }
+    (value) => { kind = value; help.textContent = kindHelp(kind); testedUrl = ''; saveBtn.disabled = true; exportBtn.hidden = kind !== 'moodle' }
   )
 
   /** Take the link from the clipboard, check that it works and, if it does, add the feed straight away. */
@@ -183,7 +187,7 @@ function addFeedForm ({ kind: initialKind, onSaved }) {
     if (kind !== 'moodle' && /brone\.ub\.ac\.id/i.test(text)) {
       kind = 'moodle'
       kindSelect.value = 'moodle'
-      help.textContent = t(`feeds.help.${kind}`)
+      help.textContent = kindHelp(kind)
     }
     testedUrl = ''
     saveBtn.disabled = true
@@ -205,7 +209,9 @@ function addFeedForm ({ kind: initialKind, onSaved }) {
     try {
       const res = await api.feedTest(url)
       if (res.error) {
-        out.set('error', `${errorText(res.error.code)}${hint.hint ? ` ${t(`hint.${hint.hint}`)}` : ''}`)
+        // Offline says nothing about the link. A Moodle page address that is not the export link gets its own sentence in place of "not a calendar".
+        const pageHint = hint.hint && !res.error.transport ? t(`hint.${hint.hint}`) : ''
+        out.set('error', pageHint && res.error.code === 'NOT_CALENDAR' ? pageHint : `${errorText(res.error.code)} ${pageHint}`.trim())
         return false
       }
       const tasks = parseTasks(res.ics, { now: new Date(), keepOverdueMs: 3 * DAY_MS, horizonMs: 365 * DAY_MS })
@@ -909,18 +915,22 @@ function renderWizard () {
     await save({ onboarded: true })
     wizard.hidden = true
     renderAll()
+    main.focus() // the wizard held the focus: hand it to the page, not to nothing
   }
   document.querySelector('.shell').inert = true
+  // Keyboard: a redraw of the same step keeps the focus on the control that had it; a new step starts on its heading.
+  const controls = () => [...wizard.querySelectorAll('button, input, select')]
+  const kept = wizardDrawnStep === wizardStep && wizard.contains(document.activeElement) ? controls().indexOf(document.activeElement) : -1
 
   let body
   if (wizardStep === 1) {
-    const help = h('p', {}, wizardKind ? t(`feeds.help.${wizardKind}`) : t('onboarding.pickOne'))
+    const help = h('p', {}, wizardKind ? kindHelp(wizardKind) : t('onboarding.pickOne'))
     const buttons = FEED_KINDS.map((kind) => h('button', {
       class: 'choice', type: 'button', 'aria-pressed': String(kind === wizardKind),
       onclick: () => { wizardKind = kind; renderWizard() }
     }, t(`feeds.kind.${kind}`)))
     body = h('div', {},
-      h('h1', {}, t('onboarding.step1')),
+      h('h1', { tabindex: -1 }, t('onboarding.step1')),
       h('div', { class: 'choices' }, buttons),
       help,
       h('div', { class: 'wizard-actions' },
@@ -931,22 +941,28 @@ function renderWizard () {
         }, t('onboarding.next'))))
   } else if (wizardStep === 2) {
     body = h('div', {},
-      h('h1', {}, t('onboarding.step2')),
+      h('h1', { tabindex: -1 }, t('onboarding.step2')),
       addFeedForm({ kind: wizardKind, onSaved: () => { wizardStep = 3; renderWizard() } }),
       h('div', { class: 'wizard-actions' },
         h('button', { class: 'btn', type: 'button', onclick: () => { wizardStep = 1; renderWizard() } }, t('onboarding.back')),
         h('button', { class: 'btn', type: 'button', onclick: finish }, t('onboarding.skip'))))
   } else {
     body = h('div', {},
-      h('h1', {}, t('onboarding.step3')),
+      h('h1', { tabindex: -1 }, t('onboarding.step3')),
       h('p', {}, t('onboarding.done')),
+      h('p', {}, t('onboarding.doneLocal')),
       h('div', { class: 'wizard-actions' },
         h('span', {}),
         h('button', { class: 'btn primary', type: 'button', onclick: finish }, t('onboarding.finish'))))
   }
 
+  wizard.setAttribute('role', 'dialog')
+  wizard.setAttribute('aria-modal', 'true')
+  wizard.setAttribute('aria-label', t('onboarding.title'))
   clear(wizard).append(h('div', { class: 'wizard-inner' },
     h('p', {}, t('onboarding.title')), steps, body))
+  wizardDrawnStep = wizardStep
+  ;(kept >= 0 ? controls()[kept] : wizard.querySelector('h1'))?.focus()
 }
 
 function renderAll () {

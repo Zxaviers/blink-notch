@@ -3758,22 +3758,22 @@
   "value": "The link must start with http or https."
  },
  {
-  "value": "Cannot reach the server. Check your connection."
+  "value": "Blink could not connect. This PC looks offline; check your internet and try again. The link is probably fine."
  },
  {
-  "value": "Cannot reach the server. Check your connection."
- },
- {
-  "value": "The server took too long to answer."
+  "value": "Blink could not connect. This PC looks offline; check your internet and try again. The link is probably fine."
  },
  {
   "value": "The server took too long to answer."
  },
  {
-  "value": "The server rejected the link. The token may have been reset; export a fresh link."
+  "value": "The server took too long to answer."
  },
  {
-  "value": "The server rejected the link. The token may have been reset; export a fresh link."
+  "value": "The campus system refused this link. It may have expired or been made private. Export a new link and paste it here."
+ },
+ {
+  "value": "The campus system refused this link. It may have expired or been made private. Export a new link and paste it here."
  },
  {
   "value": "The server returned an error."
@@ -3782,10 +3782,10 @@
   "value": "The server returned an error."
  },
  {
-  "value": "That link did not return a calendar. Check that it is the exported .ics address."
+  "value": "That link is not a calendar. A calendar link usually ends in .ics, for example https://example.edu/calendar.ics."
  },
  {
-  "value": "That link did not return a calendar. Check that it is the exported .ics address."
+  "value": "That link is not a calendar. A calendar link usually ends in .ics, for example https://example.edu/calendar.ics."
  },
  {
   "value": "The calendar file is too large."
@@ -4298,10 +4298,10 @@
   "value": "Finish"
  },
  {
-  "value": "Hover the top-center of your screen to see your deadlines. The tray icon has Pause, Refresh and Quit."
+  "value": "The Notch is the small pill at the top center of your screen. Hover it to see your deadlines. The tray icon has Pause, Refresh and Quit."
  },
  {
-  "value": "Hover the top-center of your screen to see your deadlines. The tray icon has Pause, Refresh and Quit."
+  "value": "The Notch is the small pill at the top center of your screen. Hover it to see your deadlines. The tray icon has Pause, Refresh and Quit."
  },
  {
   "value": "Pick one to see the steps."
@@ -4745,22 +4745,22 @@
   "value": "Tautan harus diawali http atau https."
  },
  {
-  "value": "Tidak bisa menjangkau server. Periksa koneksimu."
+  "value": "Blink tidak bisa terhubung. PC ini tampaknya offline; periksa internetmu lalu coba lagi. Tautannya kemungkinan besar baik-baik saja."
  },
  {
-  "value": "Tidak bisa menjangkau server. Periksa koneksimu."
- },
- {
-  "value": "Server terlalu lama menjawab."
+  "value": "Blink tidak bisa terhubung. PC ini tampaknya offline; periksa internetmu lalu coba lagi. Tautannya kemungkinan besar baik-baik saja."
  },
  {
   "value": "Server terlalu lama menjawab."
  },
  {
-  "value": "Server menolak tautan. Token mungkin direset; ekspor tautan baru."
+  "value": "Server terlalu lama menjawab."
  },
  {
-  "value": "Server menolak tautan. Token mungkin direset; ekspor tautan baru."
+  "value": "Sistem kampus menolak tautan ini. Mungkin sudah kedaluwarsa atau dibuat privat. Ekspor tautan baru lalu tempel di sini."
+ },
+ {
+  "value": "Sistem kampus menolak tautan ini. Mungkin sudah kedaluwarsa atau dibuat privat. Ekspor tautan baru lalu tempel di sini."
  },
  {
   "value": "Server mengembalikan kesalahan."
@@ -4769,10 +4769,10 @@
   "value": "Server mengembalikan kesalahan."
  },
  {
-  "value": "Tautan itu tidak mengembalikan kalender. Pastikan itu alamat .ics hasil ekspor."
+  "value": "Tautan itu bukan kalender. Tautan kalender biasanya berakhiran .ics, misalnya https://example.edu/calendar.ics."
  },
  {
-  "value": "Tautan itu tidak mengembalikan kalender. Pastikan itu alamat .ics hasil ekspor."
+  "value": "Tautan itu bukan kalender. Tautan kalender biasanya berakhiran .ics, misalnya https://example.edu/calendar.ics."
  },
  {
   "value": "File kalender terlalu besar."
@@ -5285,10 +5285,10 @@
   "value": "Selesai"
  },
  {
-  "value": "Arahkan kursor ke tengah atas layar untuk melihat tenggatmu. Ikon tray punya Jeda, Segarkan, dan Keluar."
+  "value": "Notch ada di tengah atas layarmu, berupa pil kecil. Arahkan kursor ke sana untuk melihat tenggatmu. Ikon tray punya Jeda, Segarkan, dan Keluar."
  },
  {
-  "value": "Arahkan kursor ke tengah atas layar untuk melihat tenggatmu. Ikon tray punya Jeda, Segarkan, dan Keluar."
+  "value": "Notch ada di tengah atas layarmu, berupa pil kecil. Arahkan kursor ke sana untuk melihat tenggatmu. Ikon tray punya Jeda, Segarkan, dan Keluar."
  },
  {
   "value": "Pilih salah satu untuk melihat langkahnya."
@@ -5732,22 +5732,22 @@
   "value": "The link must start with http or https."
  },
  {
-  "value": "Cannot reach the server. Check your connection."
+  "value": "Blink could not connect. This PC looks offline; check your internet and try again. The link is probably fine."
  },
  {
-  "value": "Cannot reach the server. Check your connection."
- },
- {
-  "value": "The server took too long to answer."
+  "value": "Blink could not connect. This PC looks offline; check your internet and try again. The link is probably fine."
  },
  {
   "value": "The server took too long to answer."
  },
  {
-  "value": "The server rejected the link. The token may have been reset; export a fresh link."
+  "value": "The server took too long to answer."
  },
  {
-  "value": "The server rejected the link. The token may have been reset; export a fresh link."
+  "value": "The campus system refused this link. It may have expired or been made private. Export a new link and paste it here."
+ },
+ {
+  "value": "The campus system refused this link. It may have expired or been made private. Export a new link and paste it here."
  },
  {
   "value": "The server returned an error."
@@ -5756,10 +5756,10 @@
   "value": "The server returned an error."
  },
  {
-  "value": "That link did not return a calendar. Check that it is the exported .ics address."
+  "value": "That link is not a calendar. A calendar link usually ends in .ics, for example https://example.edu/calendar.ics."
  },
  {
-  "value": "That link did not return a calendar. Check that it is the exported .ics address."
+  "value": "That link is not a calendar. A calendar link usually ends in .ics, for example https://example.edu/calendar.ics."
  },
  {
   "value": "The calendar file is too large."
@@ -6272,10 +6272,10 @@
   "value": "Finish"
  },
  {
-  "value": "Hover the top-center of your screen to see your deadlines. The tray icon has Pause, Refresh and Quit."
+  "value": "The Notch is the small pill at the top center of your screen. Hover it to see your deadlines. The tray icon has Pause, Refresh and Quit."
  },
  {
-  "value": "Hover the top-center of your screen to see your deadlines. The tray icon has Pause, Refresh and Quit."
+  "value": "The Notch is the small pill at the top center of your screen. Hover it to see your deadlines. The tray icon has Pause, Refresh and Quit."
  },
  {
   "value": "Pick one to see the steps."
@@ -7714,7 +7714,7 @@
  {
   "value": {
    "kind": "error",
-   "text": "The server rejected the link. The token may have been reset; export a fresh link."
+   "text": "The campus system refused this link. It may have expired or been made private. Export a new link and paste it here."
   }
  },
  {
@@ -7738,7 +7738,7 @@
  {
   "value": {
    "kind": "error",
-   "text": "That link did not return a calendar. Check that it is the exported .ics address."
+   "text": "That link is not a calendar. A calendar link usually ends in .ics, for example https://example.edu/calendar.ics."
   }
  },
  {
@@ -7798,7 +7798,7 @@
  {
   "value": {
    "kind": "error",
-   "text": "Server menolak tautan. Token mungkin direset; ekspor tautan baru."
+   "text": "Sistem kampus menolak tautan ini. Mungkin sudah kedaluwarsa atau dibuat privat. Ekspor tautan baru lalu tempel di sini."
   }
  },
  {
@@ -7822,7 +7822,7 @@
  {
   "value": {
    "kind": "error",
-   "text": "Tautan itu tidak mengembalikan kalender. Pastikan itu alamat .ics hasil ekspor."
+   "text": "Tautan itu bukan kalender. Tautan kalender biasanya berakhiran .ics, misalnya https://example.edu/calendar.ics."
   }
  },
  {

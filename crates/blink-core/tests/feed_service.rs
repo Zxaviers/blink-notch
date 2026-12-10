@@ -146,7 +146,7 @@ fn offline_with_a_cache_falls_back_to_it() {
 
 #[test]
 fn http_errors_map_to_codes() {
-    for (status, code) in [(401, "UNAUTHORIZED"), (403, "UNAUTHORIZED"), (404, "HTTP_ERROR"), (500, "HTTP_ERROR")] {
+    for (status, code) in [(401, "UNAUTHORIZED"), (403, "UNAUTHORIZED"), (404, "UNAUTHORIZED"), (410, "UNAUTHORIZED"), (500, "HTTP_ERROR")] {
         let server = serve(move |_, _| Reply::Http(status, vec![], b"nope".to_vec()));
         let fx = fixture(&format!("http{status}"), Some(&server.url("/")), Duration::from_secs(5));
         let r = fx.service.fetch("f1", false).unwrap();
@@ -235,6 +235,23 @@ fn testing_a_typed_link_does_not_save_anything() {
     assert!(std::fs::read_dir(&fx.dir).unwrap().next().is_none(), "nothing written");
     let bad = fx.service.test_url(&server.url("/x")).unwrap(); // the fake server still answers 200 calendar
     assert!(bad.ics.is_some());
+}
+
+#[test]
+fn testing_a_bad_link_names_the_case_and_never_shows_the_link() {
+    let fx = fixture("badlinks", None, Duration::from_secs(2));
+    for (status, body, code) in [(200, "<html>a page</html>", "NOT_CALENDAR"), (403, "no", "UNAUTHORIZED"), (404, "no", "UNAUTHORIZED")] {
+        let server = serve(move |_, _| Reply::Http(status, vec![], body.as_bytes().to_vec()));
+        let r = fx.service.test_url(&server.url("/cal.ics?authtoken=SECRETTOKEN")).unwrap();
+        let e = r.error.clone().unwrap();
+        assert_eq!((e.code, e.transport), (code, false), "status {status}");
+        assert!(!format!("{r:?}").contains("SECRETTOKEN"), "the link leaked into the result");
+    }
+    let dead = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    let r = fx.service.test_url(&format!("http://{dead}/cal.ics?authtoken=SECRETTOKEN")).unwrap();
+    let e = r.error.clone().unwrap();
+    assert!(e.transport && matches!(e.code, "NETWORK" | "TIMEOUT"), "{e:?}");
+    assert!(!format!("{r:?}").contains("SECRETTOKEN"));
 }
 
 #[test]

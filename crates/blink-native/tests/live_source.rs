@@ -133,6 +133,41 @@ fn a_failing_fetch_with_nothing_cached_shows_the_error_and_no_tasks() {
 }
 
 #[test]
+fn a_feed_added_in_settings_is_fetched_at_the_next_tick_not_at_the_next_refresh() {
+    let d = dir("added");
+    let mut empty = settings();
+    empty.feeds.clear();
+    let mut s = LiveSource::new(Store::new(&d), scripted(vec![ok(ics(&[("a", "Quiz is due", 5 * H)]))]), &empty, tz(), Arc::new(|| {}), false);
+    s.poll(WALL_BASE);
+    assert!(s.feeds().is_empty() && !s.has_feeds());
+    s.configure(&settings());
+    s.poll(WALL_BASE + 1);
+    assert_eq!(s.feeds()[0].tasks.len(), 1, "the new feed is fetched straight away, not after the {} minute refresh", settings().refresh_minutes);
+}
+
+#[test]
+fn a_feed_that_cannot_be_reached_says_so_in_the_notch_and_not_all_clear() {
+    let d = dir("unreachable");
+    let down = Ok(Fetched { ics: None, from_cache: false, fetched_at_ms: None, error: Some(FeedError { code: "NETWORK", transport: true }) });
+    let mut app = app_with(source(&d, scripted(vec![down])), settings());
+    app.tick();
+    let state = app.state_json();
+    assert_eq!(state["module"]["feedUnreachable"], json!(true));
+    assert_eq!(state["rest"]["count"], json!("Can't reach your feed"));
+    assert_eq!(state["rest"]["urgency"], json!("late"));
+}
+
+#[test]
+fn a_feed_with_no_deadlines_still_says_all_clear() {
+    let d = dir("clear");
+    let mut app = app_with(source(&d, scripted(vec![ok(ics(&[]))])), settings());
+    app.tick();
+    let state = app.state_json();
+    assert_eq!(state["module"]["feedUnreachable"], json!(false));
+    assert_eq!(state["rest"]["count"], json!("All clear"));
+}
+
+#[test]
 fn done_and_snooze_survive_a_restart_in_the_old_file_format() {
     let d = dir("persist");
     let mut s = source(&d, scripted(vec![]));

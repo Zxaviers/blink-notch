@@ -268,6 +268,9 @@ textarea {
   max-width: 560px;
   margin: 0 auto;
 }
+.wizard h1:focus {
+  outline: none;
+}
 .steps {
   display: flex;
   gap: 8px;

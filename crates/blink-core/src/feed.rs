@@ -148,7 +148,8 @@ impl<S: Secrets> FeedService<S> {
         if status == 304 {
             return if cache.is_some() { Ok(Fetched::NotModified) } else { Err(fail("HTTP_ERROR", false)) };
         }
-        if status == 401 || status == 403 {
+        // A campus system answers an expired or reset link with 403, or 404/410 once the export is gone: all "refused".
+        if matches!(status, 401 | 403 | 404 | 410) {
             return Err(fail("UNAUTHORIZED", false));
         }
         if !(200..300).contains(&status) {

@@ -235,6 +235,13 @@ struct Model {
     snoozed: HashMap<String, f64>,
 }
 
+impl Model {
+    /// A feed is set up but could not be read and there is nothing to show: "All clear" would be a lie.
+    fn feed_unreachable(&self) -> bool {
+        self.has_feeds && self.view.hero.is_none() && self.sync.iter().any(|f| f.error.is_some())
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Upcoming,
@@ -520,6 +527,14 @@ impl DeadlinesModule {
                     kit.canvas.text(kit.fonts, Face::Sans, 12.0, x, base, &line, theme.fg, frame.alpha, 0.0);
                 }
             }
+            None if model.feed_unreachable() => {
+                // Longer than "All clear": smaller, and on two lines when it does not fit.
+                let msg = env.t.t("rest.feedError", &[]);
+                for (i, l) in kit.fonts.wrap(Face::SansLight, &msg, 20.0 * scale, LEFT_W * scale, 2).iter().enumerate() {
+                    let base = y0 + 10.0 + i as f32 * 24.0 + Self::base(kit, Face::SansLight, 20.0, 24.0);
+                    kit.canvas.text(kit.fonts, Face::SansLight, 20.0, x - 1.0, base, l, theme.late, frame.alpha, 0.0);
+                }
+            }
             None => {
                 let msg = if model.has_feeds { env.t.t("rest.none", &[]) } else { env.t.t("rest.noFeeds", &[]) };
                 let base = y0 + 14.0 + Self::base(kit, Face::SansLight, 26.0, 42.0);
@@ -578,7 +593,13 @@ impl DeadlinesModule {
         let top = frame.origin_y + 2.0;
         let entries = self.entries(model);
         if entries.is_empty() {
-            let msg = if model.has_feeds { env.t.t("list.empty", &[]) } else { env.t.t("list.noFeeds", &[]) };
+            let msg = if model.feed_unreachable() {
+                env.t.t("list.feedError", &[])
+            } else if model.has_feeds {
+                env.t.t("list.empty", &[])
+            } else {
+                env.t.t("list.noFeeds", &[])
+            };
             let lines = kit.fonts.wrap(Face::Sans, &msg, 13.0 * kit.canvas.scale, (w - 20.0) * kit.canvas.scale, 2);
             let block = lines.len() as f32 * 18.0 + if model.has_feeds { 0.0 } else { 40.0 };
             let mut ty = top + (CONTENT_H - 4.0 - block) / 2.0;
@@ -794,6 +815,12 @@ impl Module for DeadlinesModule {
             o.insert("upcomingIds".into(), serde_json::json!(model.view.upcoming.iter().map(|t| t.id.clone()).collect::<Vec<_>>()));
             o.insert("sync".into(), serde_json::json!({ "kind": sync.kind, "text": sync.text }));
             o.insert("hasFeeds".into(), serde_json::json!(model.has_feeds));
+            o.insert("feedUnreachable".into(), serde_json::json!(model.feed_unreachable()));
+            // What the list says when it has nothing to show: with no feed, the sentence that sends a student to set one up.
+            if self.entries(&model).is_empty() {
+                let key = if !model.has_feeds { "list.noFeeds" } else if model.feed_unreachable() { "list.feedError" } else { "list.empty" };
+                o.insert("emptyText".into(), serde_json::json!(env.t.t(key, &[])));
+            }
         }
         v
     }
@@ -834,8 +861,14 @@ impl Module for DeadlinesModule {
         match &model.view.hero {
             None => RestView {
                 label: String::new(),
-                count: if model.has_feeds { env.t.t("rest.none", &[]) } else { env.t.t("rest.noFeeds", &[]) },
-                urgency: "later",
+                count: if model.feed_unreachable() {
+                    env.t.t("rest.feedError", &[])
+                } else if model.has_feeds {
+                    env.t.t("rest.none", &[])
+                } else {
+                    env.t.t("rest.noFeeds", &[])
+                },
+                urgency: if model.feed_unreachable() { "late" } else { "later" },
             },
             Some(h) => RestView {
                 label: pill_label(Some(h), 12),

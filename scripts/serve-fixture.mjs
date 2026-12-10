@@ -1,7 +1,8 @@
 // Local calendar server for manual and end-to-end checks.
 //   node scripts/serve-fixture.mjs [port]
 // Serves an .ics whose deadlines are relative to "now", with ETag support so
-// the conditional-GET path (304) can be exercised too.
+// the conditional-GET path (304) can be exercised too. /page.html and /my/ answer as a plain web page,
+// /forbidden.ics as 403 and /gone.ics as 404.
 
 import http from 'node:http'
 import crypto from 'node:crypto'
@@ -49,6 +50,18 @@ http.createServer((req, res) => {
   if (req.url === '/latest.json') {
     res.writeHead(200, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ version: '9.9.9', url: 'https://example.org/Blink-9.9.9-setup.exe', notes: 'A test release.' }))
+    return
+  }
+  // Links that do not work, for the setup error checks: a web page (a campus dashboard too) and a campus system that refuses.
+  const route = req.url.split('?')[0] // a link may carry a token, as a real export link does
+  if (route === '/page.html' || route === '/my/') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+    res.end('<!doctype html><title>Dashboard</title><p>Welcome back.</p>')
+    return
+  }
+  if (route === '/forbidden.ics' || route === '/gone.ics') {
+    res.writeHead(route === '/forbidden.ics' ? 403 : 404, { 'Content-Type': 'text/plain' })
+    res.end('refused')
     return
   }
   const body = buildIcs()

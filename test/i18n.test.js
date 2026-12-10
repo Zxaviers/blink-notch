@@ -16,6 +16,21 @@ test('placeholders match between languages', () => {
   }
 })
 
+test('the last wizard screen says where the Notch is, in both languages', () => {
+  assert.match(createT('en')('onboarding.done'), /Notch .*top center/)
+  assert.match(createT('id')('onboarding.done'), /Notch .*tengah atas/)
+})
+
+test('a feed that cannot be reached has its own words for the pill and the list, in both languages', () => {
+  for (const lang of ['en', 'id']) {
+    const t = createT(lang)
+    for (const key of ['rest.feedError', 'list.feedError']) {
+      assert.notEqual(t(key), key)
+      assert.notEqual(t(key), t('rest.none'))
+    }
+  }
+})
+
 test('t fills placeholders, supports plural functions, and returns the key when unknown', () => {
   const en = createT('en')
   assert.equal(en('section.done', { n: 3 }), 'Done (3)')
