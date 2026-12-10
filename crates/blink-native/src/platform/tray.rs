@@ -138,6 +138,23 @@ impl Tray {
 }
 
 impl Tray {
+    /// Change what the icon's tooltip says.
+    pub fn set_tooltip(&self, tooltip: &str) {
+        let data = NOTIFYICONDATAW {
+            cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+            hWnd: self.hwnd,
+            uID: ICON_ID,
+            uFlags: NIF_TIP,
+            szTip: fixed::<128>(tooltip),
+            ..Default::default()
+        };
+        unsafe {
+            let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+        }
+    }
+}
+
+impl Tray {
     /// Show a system notification from the tray icon. Windows 10 and 11 draw it as a toast,
     /// with no extra DLLs loaded, and report a click as NIN_BALLOONUSERCLICK.
     pub fn balloon(&self, title: &str, body: &str) -> bool {

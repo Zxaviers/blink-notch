@@ -148,6 +148,32 @@ fn a_more_important_peek_replaces_a_lesser_one_and_the_lesser_one_waits() {
 }
 
 #[test]
+fn a_waiting_peek_follows_the_one_that_ends_without_the_notch_going_back_to_the_pill() {
+    let mut app = two_modules(json!({}));
+    app.tick();
+    app.offer_peek(peek("first", 2, Some("a"), Some(1000)), None);
+    app.offer_peek(peek("second", 1, Some("b"), Some(1000)), None);
+    assert_eq!(app.state_json()["queuedPeeks"], 1);
+
+    // Step through the moment the first one runs out: the mode never passes through "rest".
+    let mut modes = std::collections::BTreeSet::new();
+    for _ in 0..150 {
+        advance(&mut app, 8);
+        modes.insert(app.state_json()["mode"].as_str().unwrap().to_string());
+        if shown(&app).as_deref() == Some("second") {
+            break;
+        }
+    }
+    assert_eq!(shown(&app).as_deref(), Some("second"));
+    assert_eq!(modes.into_iter().collect::<Vec<_>>(), vec!["peek".to_string()], "no shrink to the pill between the two");
+    assert_eq!(app.state_json()["queuedPeeks"], 0);
+
+    advance(&mut app, 1200);
+    settle(&mut app);
+    assert_eq!(app.state_json()["mode"], "rest", "and after the last one it does go back");
+}
+
+#[test]
 fn a_peek_with_the_same_key_updates_in_place() {
     let mut app = two_modules(json!({}));
     app.tick();

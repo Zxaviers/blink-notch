@@ -236,6 +236,11 @@ pub trait Module {
 
     /// The name on the module's tab.
     /// The module is being typed into: the host leaves Left, Right and Tab to it instead of turning the page.
+    /// A short line for the tray icon's tooltip ("CS101 · 3h 13m"); None when the module has nothing to say.
+    fn tray_line(&mut self, _env: &Env) -> Option<String> {
+        None
+    }
+
     fn captures_keys(&self) -> bool {
         false
     }

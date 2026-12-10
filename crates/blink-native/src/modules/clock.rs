@@ -52,9 +52,9 @@ fn now_in(wall_ms: i64, tz: &TimeZone) -> Now {
     }
 }
 
-pub fn hhmm(wall_ms: i64, tz: &TimeZone) -> String {
+pub fn hhmm(wall_ms: i64, tz: &TimeZone, hour12: bool) -> String {
     let n = now_in(wall_ms, tz);
-    format!("{:02}:{:02}", n.hour, n.minute)
+    blink_core::countdown::time_text(n.hour, n.minute, hour12)
 }
 
 /// "Fri 23 Oct"
@@ -528,7 +528,7 @@ impl Module for ClockModule {
     }
 
     fn rest(&mut self, env: &Env) -> RestView {
-        RestView { label: String::new(), count: hhmm(env.wall_ms, env.tz), urgency: "later" }
+        RestView { label: String::new(), count: hhmm(env.wall_ms, env.tz, env.t.hour12()), urgency: "later" }
     }
 
     fn peek(&mut self, _env: &Env) -> Option<PeekView> {
@@ -548,7 +548,7 @@ impl Module for ClockModule {
         // The left: the time, big and light, with the date under it.
         let left_w = 200.0;
         let cx = frame.content_x() + left_w / 2.0;
-        let time = hhmm(env.wall_ms, env.tz);
+        let time = hhmm(env.wall_ms, env.tz, env.t.hour12());
         let size = 54.0;
         let w = kit.canvas.measure(kit.fonts, Face::SansLight, size, &time, 0.0);
         let base = frame.origin_y + 8.0 + kit.fonts.baseline(Face::SansLight, size, 70.0);
@@ -654,7 +654,7 @@ impl Module for ClockModule {
     }
 
     fn accessibility(&mut self, env: &Env, open: bool) -> Vec<Node> {
-        let time = hhmm(env.wall_ms, env.tz);
+        let time = hhmm(env.wall_ms, env.tz, env.t.hour12());
         if open {
             let lang = env.t.lang();
             let (year, month) = shifted_month(env.wall_ms, env.tz, self.month_offset);
@@ -702,12 +702,12 @@ mod tests {
         // 2026-10-22 12:00 UTC is 19:00 Thursday in Jakarta.
         let wall = 1_792_670_400_000;
         let tz = TimeZone::get("Asia/Jakarta").unwrap();
-        assert_eq!(hhmm(wall, &tz), "19:00");
+        assert_eq!(hhmm(wall, &tz, false), "19:00");
         assert_eq!(short_date(wall, &tz, Lang::En), "Thu 22 Oct");
         assert_eq!(short_date(wall, &tz, Lang::Id), "Kam 22 Okt");
         assert_eq!(long_date(wall, &tz, Lang::Id), "Kamis 22 Oktober");
         let ny = TimeZone::get("America/New_York").unwrap();
-        assert_eq!(hhmm(wall, &ny), "08:00");
+        assert_eq!(hhmm(wall, &ny, false), "08:00");
     }
 
     #[test]

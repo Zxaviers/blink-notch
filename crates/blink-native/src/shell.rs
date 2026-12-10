@@ -344,6 +344,11 @@ impl Shell {
         self.set_mode(Mode::Peek, now);
     }
 
+    /// Whether the peek showing has run out its time (it is still showing until the next `tick`).
+    pub fn peek_due(&self, now: u64) -> bool {
+        self.mode == Mode::Peek && self.peek_until.is_some_and(|t| t <= now)
+    }
+
     /// Hotkey: open and hold keyboard focus. The platform layer takes real focus.
     pub fn enter_keyboard(&mut self, now: u64) {
         self.keyboard = true;

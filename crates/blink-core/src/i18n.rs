@@ -60,6 +60,7 @@ pub fn keys(lang: Lang) -> Vec<&'static str> {
 #[derive(Debug, Clone, Copy)]
 pub struct Translator {
     lang: Lang,
+    hour12: bool,
 }
 
 fn var<'a>(vars: &'a [(&str, &str)], name: &str) -> Option<&'a str> {
@@ -68,7 +69,17 @@ fn var<'a>(vars: &'a [(&str, &str)], name: &str) -> Option<&'a str> {
 
 impl Translator {
     pub fn new(lang: Lang) -> Self {
-        Translator { lang }
+        Translator { lang, hour12: false }
+    }
+
+    /// The same translator with times written on a 12-hour clock ("9:05 PM") instead of 24-hour ("21:05").
+    pub fn with_hour12(mut self, hour12: bool) -> Self {
+        self.hour12 = hour12;
+        self
+    }
+
+    pub fn hour12(&self) -> bool {
+        self.hour12
     }
 
     pub fn lang(&self) -> Lang {

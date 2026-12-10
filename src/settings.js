@@ -438,12 +438,16 @@ const ACCENTS = [
   ['yellow', '#fbbf24'], ['green', '#34d399'], ['teal', '#2dd4bf'], ['red', '#f87171']
 ]
 const PILLS = ['classic', 'compact', 'wide', 'square']
+const BATTERY_STYLES = ['inside', 'beside', 'ring']
+const CLOCK_STYLES = ['24h', '12h']
 
 function lookControls () {
   const look = host.look && typeof host.look === 'object' ? host.look : {}
   const palette = PALETTES.some((p) => p[0] === look.palette) ? look.palette : 'midnight'
   const accent = typeof look.accent === 'string' ? look.accent : ''
   const pill = PILLS.includes(look.pill) ? look.pill : 'classic'
+  const battery = BATTERY_STYLES.includes(look.battery) ? look.battery : 'inside'
+  const clockStyle = look.clock === '12h' ? '12h' : '24h'
   const choose = (patch) => {
     const next = { ...look, ...patch }
     for (const key of Object.keys(next)) if (next[key] === '' || next[key] === undefined) delete next[key]
@@ -477,6 +481,8 @@ function lookControls () {
         })),
         h('input', { type: 'color', class: 'swatch custom', value: customHex, title: t('look.accent.custom'), 'aria-label': t('look.accent.custom'), onchange: (e) => choose({ accent: e.target.value }) }))),
     field(t('look.pill'), select(PILLS.map((id) => [id, t(`look.pill.${id}`)]), pill, (v) => choose({ pill: v }))),
+    field(t('look.battery'), select(BATTERY_STYLES.map((id) => [id, t(`look.battery.${id}`)]), battery, (v) => choose({ battery: v })), t('look.battery.hint')),
+    field(t('look.clock'), select(CLOCK_STYLES.map((id) => [id, t(`look.clock.${id}`)]), clockStyle, (v) => choose({ clock: v })), t('look.clock.hint')),
     h('label', { class: 'check' },
       h('input', { type: 'checkbox', checked: look.visualizer !== false, onchange: (e) => choose({ visualizer: e.target.checked }) }),
       t('look.visualizer')),

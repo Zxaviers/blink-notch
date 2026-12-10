@@ -2,7 +2,7 @@
 
 use jiff::tz::TimeZone;
 
-use crate::countdown::clock;
+use crate::countdown::clock_in;
 use crate::i18n::Translator;
 use crate::ics::Task;
 use crate::jsval::{is_js_space, js_trim, js_trim_end};
@@ -110,7 +110,7 @@ pub fn sync_summary(feeds: &[FeedSync], t: &Translator, tz: &TimeZone) -> SyncSu
     if feeds.iter().any(|f| f.error.as_ref().is_some_and(|(_, transport)| *transport)) {
         return match last {
             None => make("offline", t.t("footer.never", &[])),
-            Some(ms) => make("offline", t.t("footer.offline", &[("time", &clock(ms as i64, tz))])),
+            Some(ms) => make("offline", t.t("footer.offline", &[("time", &clock_in(ms as i64, tz, t.hour12()))])),
         };
     }
     if let Some((code, _)) = feeds.iter().find_map(|f| f.error.as_ref()) {
@@ -118,6 +118,6 @@ pub fn sync_summary(feeds: &[FeedSync], t: &Translator, tz: &TimeZone) -> SyncSu
     }
     match last {
         None => make("never", t.t("footer.never", &[])),
-        Some(ms) => make("ok", t.t("footer.synced", &[("time", &clock(ms as i64, tz))])),
+        Some(ms) => make("ok", t.t("footer.synced", &[("time", &clock_in(ms as i64, tz, t.hour12()))])),
     }
 }

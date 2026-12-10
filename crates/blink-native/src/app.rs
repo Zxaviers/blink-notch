@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use crate::clock::Clock;
 use crate::host::ModuleConfig;
 use crate::modules::{Effect, Env, Key, Kit, Module, PanelFrame, PeekView, PointerKind, RestView, HEADER_H, PAGER_H};
-use crate::look::Look;
+use crate::look::{BatteryShow, Look};
 use crate::shell::{Mode, RestStyle, Shape, Shell, ShellConfig, OPEN_MAX_H, OPEN_W, WINDOW_H, WINDOW_W};
 use crate::ui::canvas::{Canvas, Icon};
 use crate::ui::text::{Face, Fonts};
@@ -47,6 +47,8 @@ pub enum AppEffect {
 
 /// Peeks waiting for the notch to be free (a long queue is a bug in a module, not a feature).
 const MAX_QUEUED_PEEKS: usize = 6;
+/// How long one peek takes to give way to another (they cross-fade).
+const PEEK_SWAP_MS: u64 = 180;
 
 /// A module and whether the user has it switched on.
 pub struct Slot {
@@ -72,6 +74,8 @@ pub struct App {
     /// Which module the showing peek came from, so a click on it opens that module.
     peek_from: Option<usize>,
     peek_queue: Vec<(PeekView, Option<usize>)>,
+    /// The peek that was showing when another took its place, and when: the two cross-fade for a moment.
+    peek_swap: Option<(PeekView, u64)>,
     /// The page dots and arrows as drawn last frame: (slot index, x, y, w, h) in window coordinates.
     tab_rects: Vec<(usize, f32, f32, f32, f32)>,
     /// Charge and whether it is charging, from the last power event (the header ring shows it).
@@ -160,6 +164,7 @@ impl App {
             peek: None,
             peek_from: None,
             peek_queue: Vec::new(),
+            peek_swap: None,
             tab_rects: Vec::new(),
             battery: None,
             last_activity: 0,
@@ -414,15 +419,27 @@ impl App {
     }
 
     pub fn translator(&self) -> Translator {
-        Translator::new(self.lang)
+        Translator::new(self.lang).with_hour12(self.look.hour12)
     }
 
     pub fn now(&self) -> u64 {
         self.clock.now_ms()
     }
 
+    /// What the tray icon's tooltip says: the next deadline and how long is left, else the name of the notch.
+    pub fn tray_tooltip(&mut self) -> String {
+        let tz = self.tz.clone();
+        let env = self.env(&tz);
+        for i in self.enabled_indices() {
+            if let Some(line) = self.slots[i].module.tray_line(&env) {
+                return line;
+            }
+        }
+        env.t.t("tray.show", &[])
+    }
+
     fn env<'a>(&self, tz: &'a TimeZone) -> Env<'a> {
-        Env { now_ms: self.clock.now_ms(), wall_ms: self.clock.wall_ms(), tz, t: Translator::new(self.lang) }
+        Env { now_ms: self.clock.now_ms(), wall_ms: self.clock.wall_ms(), tz, t: self.translator() }
     }
 
     // --------------------------------------------------------------- config
@@ -935,6 +952,12 @@ impl App {
         let now = self.clock.now_ms();
         self.last_activity = now;
         let ms = view.ttl_ms.unwrap_or(self.shell.config().peek_ms);
+        // A different peek taking over one that is showing: they cross-fade. The same one updating (a volume
+        // changing step by step) just changes in place.
+        self.peek_swap = match self.peek.take() {
+            Some(old) if self.shell.mode() == Mode::Peek && (old.key.is_none() || old.key != view.key) => Some((old, now)),
+            _ => None,
+        };
         self.peek = Some(view);
         self.peek_from = from;
         self.shell.peek_for(now, ms);
@@ -946,6 +969,11 @@ impl App {
         if self.shell.mode() != Mode::Rest || self.shell.hovering() || self.peek_queue.is_empty() {
             return;
         }
+        self.start_next_queued_peek();
+    }
+
+    /// Start the most important waiting peek (the queue is not empty).
+    fn start_next_queued_peek(&mut self) {
         let mut at = 0;
         for (i, (v, _)) in self.peek_queue.iter().enumerate() {
             if v.priority > self.peek_queue[at].0.priority {
@@ -963,6 +991,11 @@ impl App {
         let now = self.clock.now_ms();
         self.run_module_tick();
         self.update_rest_style();
+        // A peek that is over while another waits hands over to it straight away: the notch does not shrink
+        // to the pill and grow again between the two.
+        if self.shell.peek_due(now) && !self.shell.hovering() && !self.peek_queue.is_empty() {
+            self.start_next_queued_peek();
+        }
         let changed = self.shell.tick(now);
         if changed && self.shell.mode() == Mode::Open {
             self.refresh_panel_height();
@@ -1348,7 +1381,11 @@ impl App {
     }
 
     pub fn wants_frames(&self) -> bool {
-        self.shell.is_animating(self.clock.now_ms()) || self.eyes_moving || (self.shell.mode() == Mode::Open && self.slots[self.active].module.wants_frames())
+        let now = self.clock.now_ms();
+        self.shell.is_animating(now)
+            || self.eyes_moving
+            || self.peek_swap.as_ref().is_some_and(|(_, at)| now.saturating_sub(*at) < PEEK_SWAP_MS)
+            || (self.shell.mode() == Mode::Open && self.slots[self.active].module.wants_frames())
     }
 
     // -------------------------------------------------------------- drawing
@@ -1415,7 +1452,16 @@ impl App {
             }
             Mode::Peek => {
                 if let Some(p) = self.peek.clone() {
-                    self.draw_peek(&p, &pill, self.shell.fade_in(now).max(if reduced { 0.0 } else { 1.0 }));
+                    let alpha = self.shell.fade_in(now).max(if reduced { 0.0 } else { 1.0 });
+                    match self.peek_swap.clone() {
+                        // One peek giving way to another: the old one fades out as the new one fades in.
+                        Some((old, at)) if !reduced && now.saturating_sub(at) < PEEK_SWAP_MS => {
+                            let t = now.saturating_sub(at) as f32 / PEEK_SWAP_MS as f32;
+                            self.draw_peek(&old, &pill, alpha * (1.0 - t));
+                            self.draw_peek(&p, &pill, alpha * t);
+                        }
+                        _ => self.draw_peek(&p, &pill, alpha),
+                    }
                 }
             }
             Mode::Open => {}
@@ -1500,21 +1546,42 @@ impl App {
 
         // The middle: ring, date, time.
         let date = crate::modules::clock::short_date(env.wall_ms, env.tz, lang);
-        let time = crate::modules::clock::hhmm(env.wall_ms, env.tz);
+        let time = crate::modules::clock::hhmm(env.wall_ms, env.tz, env.t.hour12());
         let dw = self.canvas.measure(&mut self.fonts, Face::Sans, 13.0, &date, 0.0);
         let tw = self.canvas.measure(&mut self.fonts, Face::SansBold, 13.0, &time, 0.0);
-        let total = 14.0 + 8.0 + dw + 7.0 + tw;
+        // The battery's ring, in the style the person chose: small, with the number inside a larger one, or with the number beside it.
+        let style = if self.battery.is_some() { self.look.battery } else { BatteryShow::Ring };
+        let ring_w = if style == BatteryShow::Inside { 22.4 } else { 14.0 };
+        let level = match (style, self.battery) {
+            (BatteryShow::Beside, Some((p, _))) => Some(format!("{p}%")),
+            _ => None,
+        };
+        let lw = level.as_ref().map_or(0.0, |l| self.canvas.measure(&mut self.fonts, Face::SansBold, 13.0, l, 0.0) + 7.0);
+        // A small bolt after the battery while it charges: green above 20% looks the same plugged in or not.
+        let charging_now = matches!(self.battery, Some((_, true)));
+        let bw = if charging_now { 13.0 } else { 0.0 };
+        let total = ring_w + 8.0 + lw + bw + dw + 7.0 + tw;
         let x = WINDOW_W / 2.0 - total / 2.0;
         let (fraction, ring) = match self.battery {
             Some((p, charging)) => (f32::from(p) / 100.0, if charging || p > 20 { Rgb(0x34, 0xd3, 0x99) } else if p > 10 { theme.soon } else { theme.late }),
             None => (((env.wall_ms.rem_euclid(86_400_000)) as f32 / 86_400_000.0).clamp(0.0, 1.0), accent),
         };
-        let faint = f32::from(theme.line.1) / 255.0 * alpha * 1.6;
-        self.canvas.arc(x + 7.0, cy, 5.8, 2.2, -90.0, 359.0, theme.line.0, faint);
-        self.canvas.arc(x + 7.0, cy, 5.8, 2.2, -90.0, 360.0 * fraction.max(0.03), ring, alpha);
+        match self.battery {
+            Some((p, charging)) if style == BatteryShow::Inside => {
+                self.draw_battery_ring(x + ring_w / 2.0, cy, p, fraction, ring, !charging && p <= 20, theme, alpha);
+            }
+            _ => self.draw_small_ring(x + ring_w / 2.0, cy, fraction, ring, theme, alpha),
+        }
         let tb = cy - 10.0 + self.fonts.baseline(Face::Sans, 13.0, 20.0);
-        self.canvas.text(&mut self.fonts, Face::Sans, 13.0, x + 22.0, tb, &date, theme.dim, alpha, 0.0);
-        self.canvas.text(&mut self.fonts, Face::SansBold, 13.0, x + 22.0 + dw + 7.0, tb, &time, theme.fg, alpha, 0.0);
+        if let (Some(level), Some((p, charging))) = (&level, self.battery) {
+            let color = if !charging && p <= 20 { ring } else { theme.fg };
+            self.canvas.text(&mut self.fonts, Face::SansBold, 13.0, x + ring_w + 8.0, tb, level, color, alpha, 0.0);
+        }
+        if charging_now {
+            self.canvas.icon(Icon::Bolt, x + ring_w + lw + 11.5, cy, 11.0, Rgb(0x34, 0xd3, 0x99), alpha);
+        }
+        self.canvas.text(&mut self.fonts, Face::Sans, 13.0, x + ring_w + 8.0 + lw + bw, tb, &date, theme.dim, alpha, 0.0);
+        self.canvas.text(&mut self.fonts, Face::SansBold, 13.0, x + ring_w + 8.0 + lw + bw + dw + 7.0, tb, &time, theme.fg, alpha, 0.0);
 
         // The right: the button for Blink's own settings, three dots.
         let (mx, my, mw, mh) = Self::menu_rect();
@@ -1646,6 +1713,28 @@ impl App {
         }
     }
 
+    /// The small ring of the header and the pill: the battery's level, or how much of the day has gone.
+    fn draw_small_ring(&mut self, cx: f32, cy: f32, fraction: f32, color: Rgb, theme: &Theme, alpha: f32) {
+        let faint = f32::from(theme.line.1) / 255.0 * alpha * 1.6;
+        self.canvas.arc(cx, cy, 5.8, 2.2, -90.0, 359.0, theme.line.0, faint);
+        self.canvas.arc(cx, cy, 5.8, 2.2, -90.0, 360.0 * fraction.max(0.03), color, alpha);
+    }
+
+    /// The battery's ring with its level inside it (no "%": the ring says what the number is). Larger than the
+    /// day ring so two digits stay readable; `cx`, `cy` is its centre. Returns its width.
+    fn draw_battery_ring(&mut self, cx: f32, cy: f32, level: u8, fraction: f32, ring: Rgb, low: bool, theme: &Theme, alpha: f32) -> f32 {
+        let r = 10.0;
+        let faint = f32::from(theme.line.1) / 255.0 * alpha * 1.6;
+        self.canvas.arc(cx, cy, r, 2.4, -90.0, 359.0, theme.line.0, faint);
+        self.canvas.arc(cx, cy, r, 2.4, -90.0, 360.0 * fraction.max(0.03), ring, alpha);
+        let text = level.to_string();
+        let size = if level >= 100 { 8.0 } else { 10.0 };
+        let w = self.canvas.measure(&mut self.fonts, Face::SansBold, size, &text, 0.0);
+        let base = cy - 10.0 + self.fonts.baseline(Face::SansBold, size, 20.0);
+        self.canvas.text(&mut self.fonts, Face::SansBold, size, cx - w / 2.0, base, &text, if low { ring } else { theme.fg }, alpha, 0.0);
+        2.0 * r + 2.4
+    }
+
     /// The ring in the header and the pill: the battery when there is one, otherwise how much of the day has gone.
     fn ring_state(&self, theme: &Theme, wall_ms: i64, accent: Rgb) -> (f32, Rgb) {
         match self.battery {
@@ -1663,9 +1752,12 @@ impl App {
         let cy = rest.h / 2.0;
         let accent = self.chrome_accent().unwrap_or_else(|| self.slots[self.rest_owner].module.accent());
         let (fraction, color) = self.ring_state(theme, env.wall_ms, accent);
-        let faint = f32::from(theme.line.1) / 255.0 * alpha * 1.6;
-        self.canvas.arc(left, cy, 5.8, 2.2, -90.0, 359.0, theme.line.0, faint);
-        self.canvas.arc(left, cy, 5.8, 2.2, -90.0, 360.0 * fraction.max(0.03), color, alpha);
+        match self.battery {
+            Some((p, charging)) if self.look.battery == BatteryShow::Inside => {
+                self.draw_battery_ring(left + 3.0, cy, p, fraction, color, !charging && p <= 20, theme, alpha);
+            }
+            _ => self.draw_small_ring(left, cy, fraction, color, theme, alpha),
+        }
         let playing = self.music_playing();
         let bars = if playing { self.bars_color(theme.fg) } else { theme.fg };
         self.draw_bars(right - 12.0, cy, bars, alpha * if playing { 0.9 } else { 0.6 }, if playing { env.now_ms } else { u64::MAX });
@@ -1678,6 +1770,28 @@ impl App {
         let count_w = self.canvas.measure(&mut self.fonts, Face::SansBold, size, &count, 0.0);
         let gap = if label.is_empty() { 0.0 } else { 8.0 };
         let x = WINDOW_W / 2.0 - (label_w + gap + count_w) / 2.0;
+        // The "beside" style: the level and "%" next to the small ring, only when the words in the middle leave
+        // room, so a long deadline is never squeezed for it.
+        if let Some((p, charging)) = self.battery {
+            // Where the battery's picture ends: the ring, or the number beside it.
+            let mut edge = if self.look.battery == BatteryShow::Inside { left + 15.2 } else { left + 7.0 };
+            if self.look.battery == BatteryShow::Beside {
+                let level = format!("{p}%");
+                let lw = self.canvas.measure(&mut self.fonts, Face::SansBold, 11.0, &level, 0.0);
+                let lx = left + 11.0;
+                if x - (lx + lw) >= 10.0 {
+                    let base = self.fonts.baseline(Face::SansBold, 11.0, rest.h);
+                    let tint = if !charging && p <= 20 { color } else { theme.dim };
+                    self.canvas.text(&mut self.fonts, Face::SansBold, 11.0, lx, base, &level, tint, alpha, 0.0);
+                    edge = lx + lw;
+                }
+            }
+            // The bolt while it charges, only when the words in the middle leave room for it too.
+            let cx = edge + 10.5;
+            if charging && x - (cx + 4.5) >= 5.0 {
+                self.canvas.icon(Icon::Bolt, cx, cy, 11.0, Rgb(0x34, 0xd3, 0x99), alpha);
+            }
+        }
         if !label.is_empty() {
             let base = self.fonts.baseline(Face::Mono, 11.5, rest.h);
             self.canvas.text(&mut self.fonts, Face::Mono, 11.5, x, base, &label, theme.dim, alpha, 0.0);

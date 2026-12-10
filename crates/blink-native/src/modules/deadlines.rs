@@ -459,15 +459,21 @@ impl DeadlinesModule {
             self.icon_button(kit, frame, right - BTN, y + (h - BTN) / 2.0, Icon::Undo, Action::Restore(task.id.clone()), Some(&task.id), theme.fg);
             text_right = right - BTN - 4.0;
         } else {
+            // The time left over the day and time it is due, so "1d 5h" can be told from "Friday".
             let count = compact_countdown(task.due_ms, env.wall_ms, &env.t, false);
+            let when = due_label(task.due_ms, env.wall_ms, &env.t, env.tz);
             let cw = kit.canvas.measure(kit.fonts, Face::Mono, 12.0, &count, 0.0);
-            let base = y + Self::base(kit, Face::Mono, 12.0, h);
+            let ww = kit.canvas.measure(kit.fonts, Face::Sans, 9.5, &when, 0.0);
+            let base = y + 3.0 + Self::base(kit, Face::Mono, 12.0, 17.0);
             kit.canvas.text(kit.fonts, Face::Mono, 12.0, right - cw, base, &count, color, frame.alpha, 0.0);
+            let base = y + 20.0 + Self::base(kit, Face::Sans, 9.5, 12.0);
+            kit.canvas.text(kit.fonts, Face::Sans, 9.5, right - ww, base, &when, theme.dim, frame.alpha, 0.0);
+            let block = cw.max(ww);
             if Self::is_snoozed(env, model, task) {
-                kit.canvas.icon(Icon::Alarm, right - cw - 10.0, y + h / 2.0, 10.0, theme.dim, frame.alpha);
-                text_right = right - cw - 22.0;
+                kit.canvas.icon(Icon::Alarm, right - block - 10.0, y + h / 2.0, 10.0, theme.dim, frame.alpha);
+                text_right = right - block - 22.0;
             } else {
-                text_right = right - cw - 10.0;
+                text_right = right - block - 10.0;
             }
         }
 
@@ -508,9 +514,14 @@ impl DeadlinesModule {
                     kit.canvas.icon(Icon::Close, x + 9.0 + nw + 10.0, rect.y + 9.0, 8.0, AMBER, frame.alpha);
                     self.hits.push(Hit { rect, action: Some(Action::FilterCourse(None)), row: None });
                 } else {
-                    let caption = access::word(lang, "next");
+                    // "Next" and when it is due ("Next · Fri 23:59").
+                    let when = due_label(hero.due_ms, env.wall_ms, &env.t, env.tz);
+                    // Where the words do not all fit (a 12-hour time is longer), the day and time alone are what matters.
+                    let full = format!("{} \u{00B7} {when}", access::word(lang, "next"));
+                    let caption = if kit.canvas.measure(kit.fonts, Face::Sans, 11.0, &full, 0.0) <= LEFT_W { full } else { when };
+                    let caption = kit.fonts.ellipsize(Face::Sans, &caption, 11.0 * scale, 0.0, LEFT_W * scale);
                     let base = y0 + Self::base(kit, Face::Sans, 11.0, 14.0);
-                    kit.canvas.text(kit.fonts, Face::Sans, 11.0, x, base, caption, theme.dim, frame.alpha, 0.0);
+                    kit.canvas.text(kit.fonts, Face::Sans, 11.0, x, base, &caption, theme.dim, frame.alpha, 0.0);
                 }
                 let count = compact_countdown(hero.due_ms, env.wall_ms, &env.t, true);
                 let mut size = 34.0;
@@ -525,6 +536,10 @@ impl DeadlinesModule {
                     let line = kit.fonts.ellipsize(Face::Sans, &line, 12.0 * scale, 0.0, LEFT_W * scale);
                     let base = y0 + 58.0 + Self::base(kit, Face::Sans, 12.0, 16.0);
                     kit.canvas.text(kit.fonts, Face::Sans, 12.0, x, base, &line, theme.fg, frame.alpha, 0.0);
+                }
+                // The big countdown is a way in to the course page too (a click opens the deadline's link).
+                if let Some(url) = hero.url.clone() {
+                    self.hits.push(Hit { rect: Rect { x, y: y0 + 18.0, w: LEFT_W, h: 56.0 }, action: Some(Action::OpenUrl(url)), row: None });
                 }
             }
             None if model.feed_unreachable() => {
@@ -876,6 +891,12 @@ impl Module for DeadlinesModule {
                 urgency: urgency_of(h.due_ms, env.wall_ms),
             },
         }
+    }
+
+    fn tray_line(&mut self, env: &Env) -> Option<String> {
+        let model = self.model(env);
+        let hero = model.view.hero.as_ref()?;
+        Some(format!("{} \u{00B7} {}", pill_label(Some(hero), 12), compact_countdown(hero.due_ms, env.wall_ms, &env.t, false)))
     }
 
     fn peek(&mut self, env: &Env) -> Option<PeekView> {

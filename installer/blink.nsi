@@ -21,7 +21,7 @@ Unicode true
 !insertmacro un.GetOptions
 
 !ifndef VERSION
-  !define VERSION "0.3.1"
+  !define VERSION "0.3.2"
 !endif
 !ifndef BINDIR
   !define BINDIR "..\target\release"

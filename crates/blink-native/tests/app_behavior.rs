@@ -301,3 +301,12 @@ fn restoring_the_last_done_deadline_brings_the_list_back_instead_of_an_empty_don
     assert_eq!(upcoming(&mut app), before, "and every deadline is back on the list");
     assert!(app.module_mut::<DeadlinesModule>().unwrap().hit_center(&Action::OpenSettings).is_some(), "with the usual buttons");
 }
+
+#[test]
+fn the_tray_tooltip_names_the_next_deadline_and_how_long_is_left() {
+    let mut app = app();
+    let tip = app.tray_tooltip();
+    assert!(tip.starts_with("CS101 \u{00B7} 3h 14m"), "{tip}");
+    advance(&mut app, 60 * 60 * 1000);
+    assert!(app.tray_tooltip().contains("2h 14m"), "it follows the clock: {}", app.tray_tooltip());
+}

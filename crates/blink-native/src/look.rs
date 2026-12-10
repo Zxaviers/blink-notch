@@ -45,6 +45,17 @@ pub const PILLS: [(&str, Shape); 4] = [
     ("square", Shape { w: 232.0, h: 32.0, r: 8.0 }),
 ];
 
+/// How the battery's level is shown on a PC that has a battery (`"battery"` in `look`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BatteryShow {
+    /// A small ring that fills with the level, no number (how Blink 0.3.0 did it).
+    Ring,
+    /// A larger ring with the number inside it.
+    Inside,
+    /// The small ring with the number and "%" beside it.
+    Beside,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
     pub palette: usize,
@@ -54,11 +65,14 @@ pub struct Look {
     pub pill: usize,
     /// The bars move with the sound itself (a loopback listen to the speakers, only while a song plays and the bars show).
     pub visualizer: bool,
+    pub battery: BatteryShow,
+    /// Times are written "9:05 PM" instead of "21:05" (`"clock": "12h"`).
+    pub hour12: bool,
 }
 
 impl Default for Look {
     fn default() -> Look {
-        Look { palette: 0, accent: None, accent_cover: false, pill: 0, visualizer: true }
+        Look { palette: 0, accent: None, accent_cover: false, pill: 0, visualizer: true, battery: BatteryShow::Inside, hour12: false }
     }
 }
 
@@ -95,6 +109,12 @@ pub fn parse(host: Option<&Value>) -> Look {
         accent_cover: word("accent") == Some("cover"),
         pill: word("pill").and_then(|w| PILLS.iter().position(|(n, _)| *n == w)).unwrap_or(0),
         visualizer: look.and_then(|l| l.get("visualizer")).and_then(Value::as_bool).unwrap_or(true),
+        battery: match word("battery") {
+            Some("ring") => BatteryShow::Ring,
+            Some("beside") => BatteryShow::Beside,
+            _ => BatteryShow::Inside,
+        },
+        hour12: word("clock") == Some("12h"),
     }
 }
 
@@ -115,6 +135,23 @@ mod tests {
         let cover = parse(Some(&json!({ "look": { "accent": "cover", "visualizer": false } })));
         assert!(cover.accent_cover && cover.accent.is_none() && !cover.visualizer);
         assert!(Look::default().visualizer && !Look::default().accent_cover);
+    }
+
+    #[test]
+    fn the_battery_style_is_read_and_anything_unknown_means_the_number_inside() {
+        assert_eq!(Look::default().battery, BatteryShow::Inside);
+        for (word, want) in [("ring", BatteryShow::Ring), ("inside", BatteryShow::Inside), ("beside", BatteryShow::Beside), ("nope", BatteryShow::Inside)] {
+            assert_eq!(parse(Some(&json!({ "look": { "battery": word } }))).battery, want, "{word}");
+        }
+        assert_eq!(parse(Some(&json!({ "look": { "battery": 3 } }))).battery, BatteryShow::Inside);
+    }
+
+    #[test]
+    fn the_twelve_hour_clock_is_off_unless_asked_for() {
+        assert!(!Look::default().hour12);
+        assert!(parse(Some(&json!({ "look": { "clock": "12h" } }))).hour12);
+        assert!(!parse(Some(&json!({ "look": { "clock": "24h" } }))).hour12);
+        assert!(!parse(Some(&json!({ "look": { "clock": 12 } }))).hour12);
     }
 
     #[test]

@@ -2,6 +2,18 @@
 
 Versions follow `major.minor.patch`. The newest is first.
 
+## 0.3.2: battery level, due dates and a 12-hour clock
+
+**New**
+- **Battery level:** a laptop's ring now shows the exact percentage. Settings, Display, "Battery level" chooses the number inside the ring (the default), the number and % beside it, or the ring only. A small green bolt shows while it charges.
+- **Due dates:** each deadline in the list shows the day and time it is due under its countdown ("Fri 23:59"), and the next deadline's caption says when it is due.
+- **12-hour clock:** Settings, Display, "Clock" writes times as "9:05 PM" in the pill, the open notch and on deadlines.
+- **Tray icon:** hovering it shows the next deadline and how long is left ("CS101 · 3h 14m").
+- Clicking the big countdown of the next deadline opens its course page, as the arrow on a row already did.
+
+**Changed**
+- When one peek follows another (a deadline and then a charger notice), the notch no longer shrinks back to the pill between them; they cross-fade.
+
 ## 0.3.1: clearer when a feed does not work
 
 **Fixed**

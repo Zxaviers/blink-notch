@@ -283,6 +283,8 @@ struct Runtime {
     fullscreen_mode: crate::host::FullscreenMode,
     hidden: bool,
     tray: Option<Tray>,
+    /// The tooltip the tray icon has now, so it is only changed when the words change.
+    tray_tip: String,
     /// What clicking the last notification opens.
     toast_url: Option<String>,
     taskbar_created: u32,
@@ -620,6 +622,20 @@ impl Runtime {
 
     // ------------------------------------------------- visibility, hotkey
 
+    /// Keep the tray icon's tooltip on the next deadline ("CS101 · 3h 13m").
+    fn refresh_tray_tip(&mut self) {
+        if self.tray.is_none() {
+            return;
+        }
+        let tip = self.app.tray_tooltip();
+        if tip != self.tray_tip {
+            if let Some(tray) = &self.tray {
+                tray.set_tooltip(&tip);
+            }
+            self.tray_tip = tip;
+        }
+    }
+
     fn refresh_fullscreen(&mut self) {
         use crate::host::FullscreenMode;
         use system::FullscreenKind;
@@ -918,8 +934,9 @@ impl Runtime {
     /// Explorer restarted: its tray is empty again, so add ours back.
     fn restore_tray(&mut self) {
         self.tray = None;
-        let tooltip = self.app.translator().t("tray.show", &[]);
+        let tooltip = self.app.tray_tooltip();
         self.tray = Tray::add(self.hwnd, &tooltip);
+        self.tray_tip = tooltip;
     }
 
     // ----------------------------------------------------------- messages
@@ -1055,7 +1072,10 @@ impl Runtime {
                     self.after();
                 }
                 TIMER_QUIT => unsafe { PostQuitMessage(0) },
-                TIMER_POLL => self.refresh_fullscreen(),
+                TIMER_POLL => {
+                    self.refresh_fullscreen();
+                    self.refresh_tray_tip();
+                }
                 TIMER_POINTER => self.check_pointer(),
                 TIMER_CLIPBOARD => {
                     unsafe {
@@ -1434,6 +1454,7 @@ pub fn run(opts: Options) -> Result<(), String> {
             fullscreen_mode: crate::host::FullscreenMode::All,
             hidden: false,
             tray: None,
+            tray_tip: String::new(),
             toast_url: None,
             taskbar_created: unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) },
             hotkey: String::new(),
@@ -1465,8 +1486,9 @@ pub fn run(opts: Options) -> Result<(), String> {
         rt.place();
         rt.present();
         rt.reschedule();
-        let tooltip = rt.app.translator().t("tray.show", &[]);
+        let tooltip = rt.app.tray_tooltip();
         rt.tray = Tray::add(hwnd, &tooltip);
+        rt.tray_tip = tooltip;
         let accelerator = rt.app.settings().hotkey.clone();
         let status = rt.register_hotkey(&accelerator);
         if status != "ok" {

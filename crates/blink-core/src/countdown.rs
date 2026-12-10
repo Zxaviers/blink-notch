@@ -67,8 +67,25 @@ fn start_of_day(tz: &TimeZone, ms: i64) -> i64 {
 /// "HH:MM" in the zone, as `Intl` formats it with hour cycle h23 (the JS then
 /// turns Indonesian "09.05" into "09:05").
 pub fn clock(ms: i64, tz: &TimeZone) -> String {
+    clock_in(ms, tz, false)
+}
+
+/// The time of day, as "21:05" or, on a 12-hour clock, "9:05 PM".
+pub fn clock_in(ms: i64, tz: &TimeZone, hour12: bool) -> String {
     let z = Timestamp::from_millisecond(ms).expect("in range").to_zoned(tz.clone());
-    format!("{:02}:{:02}", z.hour(), z.minute())
+    time_text(z.hour(), z.minute(), hour12)
+}
+
+pub fn time_text(hour: i8, minute: i8, hour12: bool) -> String {
+    if hour12 {
+        let h = match hour % 12 {
+            0 => 12,
+            h => h,
+        };
+        format!("{h}:{minute:02} {}", if hour < 12 { "AM" } else { "PM" })
+    } else {
+        format!("{hour:02}:{minute:02}")
+    }
 }
 
 fn weekday_short(lang: Lang, d: Weekday) -> &'static str {
@@ -88,7 +105,7 @@ fn month_short(lang: Lang, month: i8) -> &'static str {
 /// "Today 14:00", "Tomorrow 09:30", "Fri 23:59" (within a week), or "22 Aug".
 pub fn due_label(due_ms: i64, now_ms: i64, t: &Translator, tz: &TimeZone) -> String {
     let lang = t.lang();
-    let time = clock(due_ms, tz);
+    let time = clock_in(due_ms, tz, t.hour12());
     let day_delta = js_round((start_of_day(tz, due_ms) - start_of_day(tz, now_ms)) as f64 / DAY_MS as f64) as i64;
     let due = Timestamp::from_millisecond(due_ms).expect("in range").to_zoned(tz.clone());
     match day_delta {
@@ -116,4 +133,30 @@ pub fn next_tick_ms(due_ms: i64, now_ms: i64, live: bool) -> i64 {
     }
     let delta = due_ms - now_ms;
     if delta > 0 && delta < HOUR_MS { 1000 } else { 15_000 }
+}
+
+#[cfg(test)]
+mod hour12_tests {
+    use super::*;
+
+    #[test]
+    fn a_twelve_hour_clock_writes_midnight_and_noon_as_twelve() {
+        let cases = [(0, 5, "12:05 AM"), (9, 5, "9:05 AM"), (12, 0, "12:00 PM"), (13, 30, "1:30 PM"), (23, 59, "11:59 PM")];
+        for (h, m, want) in cases {
+            assert_eq!(time_text(h, m, true), want);
+        }
+        assert_eq!(time_text(0, 5, false), "00:05");
+        assert_eq!(time_text(21, 5, false), "21:05");
+    }
+
+    #[test]
+    fn due_dates_follow_the_translators_clock() {
+        let tz = TimeZone::get("Asia/Jakarta").expect("zone");
+        let due = Timestamp::from_second(1_700_000_000).unwrap().as_millisecond();
+        let t24 = Translator::new(Lang::En);
+        let t12 = t24.with_hour12(true);
+        let (a, b) = (due_label(due, due - 3_600_000, &t24, &tz), due_label(due, due - 3_600_000, &t12, &tz));
+        assert!(a.contains("05:13"), "{a}");
+        assert!(b.contains("5:13 AM"), "{b}");
+    }
 }
