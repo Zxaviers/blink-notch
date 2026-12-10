@@ -26,7 +26,7 @@ Release when the install test below is done and what it found is fixed; there is
 
 | In v0.4 | Note |
 |---|---|
-| **Install test**: three friends who have never seen Blink set it up from scratch while you only watch. Write down the minutes until the first Deadline shows and the step where each one stops. | Not scheduled yet. Everything else here waits on it. |
+| **Install test**: three friends who have never seen Blink set it up from scratch while you only watch. Write down the minutes until the first Deadline shows and the step where each one stops. | Not scheduled yet. Everything else here waits on it. The procedure and the notes table are in [`INSTALL-TEST.md`](INSTALL-TEST.md). |
 | Fixes from that test | Setup help per Feed kind, a button to the BRONE page and link checks already exist (`src/lib/i18n.js`); the test decides what is still missing. |
 | Real update from a real release | Never tried; needs a second release. |
 | Plugin interface and extra peeks | Allowed in v0.4, after the items above. |
