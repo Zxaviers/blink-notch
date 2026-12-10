@@ -2,6 +2,17 @@
 
 Versions follow `major.minor.patch`. The newest is first.
 
+## 0.3.1: clearer when a feed does not work
+
+**Fixed**
+- When your feed is set up but Blink cannot read it, the notch now says "Can't reach your feed" instead of "All clear", which was misleading.
+- A calendar link the campus system no longer accepts (the server answers 404 or 410, as well as 401 or 403) is treated as a refused link, with a message that says to export a new one.
+
+**Changed**
+- Setup messages say what to do: when the PC looks offline, when a link was refused or expired, and what a calendar link should look like.
+- The setup steps say that marking a deadline Done only changes Blink, and that Google Classroom deadlines come through Google Calendar.
+- Setup and the settings window say "Blink" everywhere (a few places still said "Deadline Notch").
+
 ## 0.3.0: the first public version
 
 A native Windows notch, rebuilt from the earlier WebView2 prototype.
